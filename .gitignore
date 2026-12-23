@@ -1,0 +1,11 @@
+*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/build.ps1
+!/assets/
+!/assets/icon.ico
+!/src/
+!/src/*.cs
+!/src/Modern.xaml
+!/src/LearningPrompt.txt
