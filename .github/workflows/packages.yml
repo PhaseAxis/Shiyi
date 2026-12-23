@@ -30,7 +30,7 @@ jobs:
           gh release create v0.1.0 Shiyi-Windows.zip --target "$env:GITHUB_SHA" --title "拾译 Shiyi 0.1.0 · Windows" --notes "Windows 10/11 · 下载 Shiyi-Windows.zip，解压后运行拾译.exe。需要 .NET Framework 4.8 和自己的大模型 API 密钥。程序未经代码签名。"
   mac:
     if: contains(github.event.head_commit.message, '[mac]')
-    runs-on: macos-15
+    runs-on: ${{ contains(github.event.head_commit.message, '[intel]') && 'macos-15-intel' || 'macos-15' }}
     permissions:
       contents: write
     steps:
