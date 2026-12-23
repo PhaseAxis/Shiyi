@@ -1,16 +1,14 @@
-name: Packages
+name: Offline packages
 on:
   push:
-    paths: ['macOS/**', '.github/workflows/packages.yml', 'packaging/**']
+    paths: ['macOS/**', 'src/**', 'speech/**', '.github/workflows/packages.yml', 'packaging/**']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   windows:
-    if: contains(github.event.head_commit.message, '[windows]')
     runs-on: windows-latest
-    permissions:
-      contents: write
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,21 +16,21 @@ jobs:
       - shell: pwsh
         run: |
           ./build.ps1
+          ./speech/windows.ps1
           Copy-Item packaging/windows.txt 使用说明.txt
-          Compress-Archive -LiteralPath '拾译.exe','LICENSE','使用说明.txt' -DestinationPath Shiyi-Windows.zip
+          Compress-Archive -LiteralPath '拾译.exe','LICENSE','使用说明.txt','voice' -DestinationPath Shiyi-Windows.zip
           Expand-Archive Shiyi-Windows.zip test
-          $p = Start-Process 'test/拾译.exe' -ArgumentList '--self-test' -PassThru -Wait
-          if ($p.ExitCode) { throw 'Self-test failed' }
-      - shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create v0.1.0 Shiyi-Windows.zip --target "$env:GITHUB_SHA" --title "拾译 Shiyi 0.1.0 · Windows" --notes "Windows 10/11 · 下载 Shiyi-Windows.zip，解压后运行拾译.exe。需要 .NET Framework 4.8 和自己的大模型 API 密钥。程序未经代码签名。"
+          foreach($arg in '--self-test','--speech-check'){
+            $p = Start-Process 'test/拾译.exe' -ArgumentList $arg -PassThru -Wait
+            if ($p.ExitCode) { throw "Failed $arg" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows
+          path: Shiyi-Windows.zip
   mac:
-    if: contains(github.event.head_commit.message, '[mac]')
     runs-on: ${{ contains(github.event.head_commit.message, '[intel]') && 'macos-15-intel' || 'macos-15' }}
-    permissions:
-      contents: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,14 +38,20 @@ jobs:
       - run: bash macOS/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Shiyi-macOS
+          name: Mac
           path: Shiyi-macOS.zip
-          if-no-files-found: error
-
-      - name: Publish macOS preview
-        if: contains(github.event.head_commit.message, '[publish-mac]')
-        env:
+  release:
+    if: contains(github.event.head_commit.message, '[release]') && github.ref == 'refs/heads/main'
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.0-mac-preview >/dev/null 2>&1; then exit 0; fi
-          gh release create v0.1.0-mac-preview Shiyi-macOS.zip --target "$GITHUB_SHA" --prerelease --title "拾译 Shiyi · macOS 0.1.0 预览版" --notes "macOS 13+ · Apple 芯片和 Intel。下载 Shiyi-macOS.zip，解压后把 Shiyi.app 拖入应用程序。仅本地签名，未经 Apple 公证，系统可能阻止首次打开。请核实来源。选区读取需要辅助功能权限，也可手动粘贴。默认快捷键 ⌥⌘T。自备大模型 API 密钥。收藏为本地明文，功能与 Windows 版有差异，尚未实机交互验收。"
+          sha256sum Shiyi-Windows.zip Shiyi-macOS.zip > SHA256SUMS.txt
+          gh release create v0.2.0 Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "拾译 0.2.0 · 离线英语发音" --notes "内置 KittenTTS Nano 的 Bella 和 Jasper，无需另装模型。未收录词使用系统语音。仅翻译与词卡分析需要大模型服务。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"

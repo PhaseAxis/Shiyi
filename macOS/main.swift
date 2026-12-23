@@ -78,6 +78,21 @@ func endpoint(_ raw:String) -> URL? {
     guard let u = URL(string:s),u.scheme == "https",u.host != nil,u.user == nil,u.password == nil,u.query == nil,u.fragment == nil else{return nil}
     return s.hasSuffix("/chat/completions") ? u : u.appendingPathComponent("chat/completions")
 }
+func synthesize(_ term:String,_ voice:Int) throws -> Data {
+    let tool = Process(), input = Pipe(), output = Pipe()
+    let root = Bundle.main.bundleURL.appendingPathComponent("Contents")
+    tool.executableURL = root.appendingPathComponent("MacOS/shiyi-voice")
+    tool.currentDirectoryURL = root.appendingPathComponent("Resources/voice")
+    tool.standardInput = input
+    tool.standardOutput = output
+    try tool.run()
+    input.fileHandleForWriting.write(Data("\(voice) \(term)\n".utf8))
+    input.fileHandleForWriting.closeFile()
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    tool.waitUntilExit()
+    guard tool.terminationStatus == 0, data.count > 4800 else {throw Failure.message("未能合成发音")}
+    return data
+}
 final class Model:ObservableObject {
     @Published var url = prefs.string(forKey:"endpoint") ?? "https://api.deepseek.com"
     @Published var model = prefs.string(forKey:"model") ?? ""
@@ -108,17 +123,29 @@ final class Model:ObservableObject {
         prefs.set(url,forKey:"endpoint");prefs.set(model,forKey:"model")
         screen = 0;notice = "设置已保存"
     }
+    let fallback = AVSpeechSynthesizer()
+    var speechTicket = 0
     @MainActor func speak(_ term:String) async {
         let voice = prefs.integer(forKey:"voice")
-        guard voice != 2,term.range(of:"^[A-Za-z][A-Za-z’' -]{0,79}$",options:.regularExpression) != nil else{return}
-        var c = URLComponents(string:"https://dict.youdao.com/dictvoice")!
-        c.queryItems = [.init(name:"audio",value:term),.init(name:"type",value:voice == 1 ? "1":"2")]
-        do {
-            audio?.stop()
-            let (data,_) = try await session.data(from:c.url!)
-            audio = try AVAudioPlayer(data:data)
-            audio?.play()
-        }catch{notice = "发音暂不可用"}
+        speechTicket += 1
+        let ticket = speechTicket
+        audio?.stop()
+        fallback.stopSpeaking(at:.immediate)
+        guard voice != 2,!term.isEmpty,term.count<=120 else{return}
+        let word = term.replacingOccurrences(of:"’",with:"'")
+        if word.range(of:"^[A-Za-z][A-Za-z' -]{0,79}$",options:.regularExpression) != nil {
+            do {
+                let data = try await Task.detached {try synthesize(word,voice)}.value
+                guard ticket == speechTicket, prefs.integer(forKey:"voice") == voice else{return}
+                audio = try AVAudioPlayer(data:data)
+                if audio?.play() == true {return}
+            }catch{}
+        }
+        guard ticket == speechTicket, prefs.integer(forKey:"voice") == voice else{return}
+        let utterance = AVSpeechUtterance(string:word)
+        utterance.voice = AVSpeechSynthesisVoice(language:word.range(of:"[一-鿿]",options:.regularExpression) == nil ? "en-US":"zh-CN")
+        fallback.speak(utterance)
+        notice = "使用系统语音"
     }
     @MainActor func lookup(_ input:String,_ context:String = "") async {
         guard !busy else{return}
@@ -166,10 +193,11 @@ struct Panel:View {
                 TextField("HTTPS 接口地址",text:Binding(get:{m.url},set:{if m.url != $0 {m.key = "";m.url = $0}}))
                 SecureField("API Key · 保存到钥匙串",text:$m.key)
                 TextField("模型名（可留空）",text:$m.model)
-                Picker("发音",selection:$voice){Text("有道美式").tag(0);Text("有道英式").tag(1);Text("关闭").tag(2)}
+                Picker("发音",selection:$voice){Text("Bella · 美式离线").tag(0);Text("Jasper · 美式离线").tag(1);Text("关闭").tag(2)}
+                Button("试听"){Task{await m.speak("example")}}.disabled(voice == 2)
                 Toggle("查词后自动发音",isOn:$autoPlay)
                 Picker("全局查词",selection:$shortcut){Text("⌥⌘T").tag(0);Text("⌥⌘D").tag(1);Text("⌥⌘J").tag(2)}.onChange(of:shortcut){ _ in registerShortcut() }
-                Text("快捷键需要辅助功能权限。查词将选区和可读取的附近文字发送到所选服务。在线发音会发送目标词。收藏以明文保存在本机。").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("快捷键需要辅助功能权限。查词将选区和可读取的附近文字发送到所选服务。发音在本机完成。收藏以明文保存在本机。").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 HStack{
                     Button("打开辅助功能设置"){NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)}
                     Spacer()
@@ -262,6 +290,10 @@ if CommandLine.arguments.contains("--self-test"){
     let card = try parse(fixture,"studies")
     precondition(card.term=="study" && card.meaning=="学习")
     precondition(Bundle.main.url(forResource:"LearningPrompt",withExtension:"txt") != nil)
+    for speaker in [0,1] {
+        let sample = try AVAudioPlayer(data:synthesize("example",speaker))
+        precondition(sample.duration>0.15 && sample.duration<6)
+    }
     exit(0)
 }
 let application = NSApplication.shared

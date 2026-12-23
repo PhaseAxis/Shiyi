@@ -34,7 +34,7 @@ public class Settings {
     public int SpeechProvider = 4;
     public void NormalizeVoice() {
         if (SpeechProvider == 3) SpeechProvider = 5;
-        if (SpeechProvider != 0 && SpeechProvider != 5 && SpeechProvider != 1) SpeechProvider = 4;
+        if (SpeechProvider != 0 && SpeechProvider != 5) SpeechProvider = 4;
     }
     public string RequestJson(object request) {
         var body = Store.Json.Deserialize<Dictionary<string,object>>(Store.Json.Serialize(request));
@@ -496,12 +496,11 @@ public class MainForm : Form {
         }
         if (args.Contains("--speech-check")) {
             try {
-                using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) }) {
-                    byte[] mp3 = SpeechService.FetchAsync(client, "stick", System.Threading.CancellationToken.None).GetAwaiter().GetResult();
-                    string path = Store.ArtifactPath("google-word-check.mp3"); File.WriteAllBytes(path, mp3); SpeechService.VerifyDecode(path);
-                    File.WriteAllText(Store.ArtifactPath("speech-check.txt"), "PASS: Google word pronunciation returned MP3; Windows decoded it successfully. " + mp3.Length + " bytes. No playback was started. No API key or browser was used.");
+                foreach(int id in new[]{4,5}){
+                    var wav=SpeechService.Render("example",id,System.Threading.CancellationToken.None);
+                    using(var sound=new System.Media.SoundPlayer(new MemoryStream(wav)))sound.Load();
                 }
-            } catch (Exception ex) { File.WriteAllText(Store.ArtifactPath("speech-check.txt"), ex.Message); Environment.ExitCode = 1; }
+            } catch { Environment.ExitCode=1; }
             return;
         }
         if (args.Contains("--api-check")) {
@@ -549,15 +548,15 @@ public static class SelfTest {
             var sampleRequest = new { model = "", messages = new[] { "test" } };
             if (!new Settings().RequestJson(sampleRequest).Contains("deepseek-flash") || new Settings { Endpoint = "https://example.org/v1" }.RequestJson(sampleRequest).Contains("model")) throw new Exception("Optional model failed");
             if (new Settings().SpeechProvider != 4) throw new Exception("Default voice failed");
-            int[] expected = {0,1,4,5,4,5,4};
+            int[] expected = {0,4,4,5,4,5,4};
             for(int i=0;i<expected.Length;i++) {
                 var voice = new Settings { SpeechProvider=i };
                 voice.NormalizeVoice();
                 if(voice.SpeechProvider!=expected[i]) throw new Exception("Voice migration failed");
             }
-            var savedVoice = new Settings { SpeechProvider=1 };
+            var savedVoice = new Settings { SpeechProvider=5 };
             savedVoice.NormalizeVoice();
-            if(savedVoice.SpeechProvider!=1) throw new Exception("Voice preference failed");
+            if(savedVoice.SpeechProvider!=5) throw new Exception("Voice preference failed");
             Vocabulary.Verify();
             var c = new Card { Original = "test 原文", Context = "前后文 context", Translation = "译文", Source = "test", Created = DateTime.UtcNow, Due = DateTime.UtcNow };
             c.Analysis = Store.ParseLearning("```json\n{\"translation\":\"测试译文\",\"context_note\":\"语境测试\",\"words\":[{\"term\":\"stick\",\"meaning\":\"记住\",\"why\":\"语义分析\",\"example\":\"例句\"}],\"structure\":null}\n```");
@@ -567,10 +566,8 @@ public static class SelfTest {
             c.Analysis.cards = new List<ContextCard> { new ContextCard { target = "stick", scene = "学习词汇的场景", sentence = "Stories help new words stick in my memory.", sentence_translation = "故事帮助新词留在记忆中。", meaning = "记牢", usage = "与记忆有关。", source_excerpt = "stick" } };
             bool badCard = false; try { Store.ParseLearning("{\"translation\":\"test\",\"cards\":[{\"target\":\"\",\"sentence\":\"test\"}]}"); } catch { badCard = true; }
             if (!badCard) throw new Exception("Empty target accepted");
-            if (SpeechService.IsMp3(new byte[160])) throw new Exception("Invalid MP3 accepted");
-            if (!SpeechService.PronunciationUrl("rock & roll").Contains("rock%20%26%20roll")) throw new Exception("Pronunciation URL escaping failed");
-            bool longSpeech = false; try { SpeechService.PronunciationUrl(new string('a', 121)); } catch { longSpeech = true; }
-            if (!longSpeech) throw new Exception("Long speech accepted");
+            if(!SpeechService.Eligible("stick") || SpeechService.Eligible("line\nbreak") || SpeechService.Eligible(new string('a',81))) throw new Exception("Speech validation failed");
+
             var payload = Store.Json.Deserialize<Dictionary<string, object>>(MainForm.BuildLearningInput("target", "before target after"));
             if ((string)payload["selected_text"] != "target" || (string)payload["surrounding_text"] != "before target after" || !(bool)payload["context_available"]) throw new Exception("Context payload failed");
             if (!MainForm.ReadLearningPrompt().Contains("context_note")) throw new Exception("Prompt resource missing");

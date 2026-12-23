@@ -23,8 +23,8 @@ public class ModernUi {
     public System.Windows.Controls.Grid Root;
     public bool Syncing;
     public int SpeechProvider;
-    static readonly int[] VoiceIds = { 4, 5, 1, 0 };
-    static readonly string[] Providers = { "有道词典 · 美式（免密钥）", "有道词典 · 英式（免密钥）", "Google 在线发音", "Windows 本机离线" };
+    static readonly int[] VoiceIds = { 4, 5, 0 };
+    static readonly string[] Providers = { "Bella · 美式离线", "Jasper · 美式离线", "Windows 本机离线" };
 
     public Action<string> Speak;
     public Action StopSpeech;

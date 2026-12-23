@@ -18,3 +18,9 @@
 !/macOS/*.swift
 !/macOS/build.sh
 !/assets/icon.png
+!/speech/
+!/speech/prepare.py
+!/speech/voice.cpp
+!/speech/Apache-2.0.txt
+!/speech/windows.ps1
+!/.gitattributes
