@@ -1,0 +1,43 @@
+name: Packages
+on:
+  push:
+    paths: ['macOS/**', '.github/workflows/packages.yml', 'packaging/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: contains(github.event.head_commit.message, '[windows]') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          ./build.ps1
+          Copy-Item packaging/windows.txt 使用说明.txt
+          Compress-Archive -LiteralPath '拾译.exe','LICENSE','使用说明.txt' -DestinationPath Shiyi-Windows.zip
+          Expand-Archive Shiyi-Windows.zip test
+          $p = Start-Process 'test/拾译.exe' -ArgumentList '--self-test' -PassThru -Wait
+          if ($p.ExitCode) { throw 'Self-test failed' }
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 Shiyi-Windows.zip --target "$env:GITHUB_SHA" --title "拾译 Shiyi 0.1.0 · Windows" --notes "Windows 10/11 · 下载 Shiyi-Windows.zip，解压后运行拾译.exe。需要 .NET Framework 4.8 和自己的大模型 API 密钥。程序未经代码签名。"
+  mac:
+    if: contains(github.event.head_commit.message, '[mac]')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash macOS/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shiyi-macOS
+          path: Shiyi-macOS.zip
+          if-no-files-found: error

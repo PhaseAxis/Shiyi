@@ -9,3 +9,11 @@
 !/src/*.cs
 !/src/Modern.xaml
 !/src/LearningPrompt.txt
+!/.github/
+!/.github/workflows/
+!/.github/workflows/packages.yml
+!/packaging/
+!/packaging/*.txt
+!/macOS/
+!/macOS/*.swift
+!/macOS/build.sh
