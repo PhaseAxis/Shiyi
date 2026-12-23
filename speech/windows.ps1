@@ -11,6 +11,6 @@ if ($LASTEXITCODE) { throw 'Voice compiler failed' }
 Copy-Item "$ort/lib/onnxruntime.dll" voice
 $runtime = Get-ChildItem "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT" -Directory | Select-Object -First 1
 if (!$runtime) { throw 'Missing runtime' }
-foreach ($dll in 'msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') {
+foreach ($dll in 'msvcp140.dll','msvcp140_1.dll','vcruntime140.dll','vcruntime140_1.dll') {
     Copy-Item (Join-Path $runtime.FullName $dll) voice
 }
