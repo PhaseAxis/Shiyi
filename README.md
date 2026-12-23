@@ -1,5 +1,7 @@
 # 拾译 · Shiyi
 
+[PhaseAxis 官网](https://phaseaxis.org/) · [开源项目](https://phaseaxis.org/index-zh.html#projects) · [科普视频](https://phaseaxis.org/index-zh.html#films)
+
 Windows 划词翻译与语境词卡。阅读时选中一个词，按 **Ctrl + Alt + T**，在悬浮窗中查看它在当前句子中的含义、用法和改写例句。按 **Ctrl + Alt + L** 打开收藏，按类别复习。
 
 ## 从源码运行
