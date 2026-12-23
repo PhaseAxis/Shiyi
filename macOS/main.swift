@@ -243,7 +243,7 @@ final class Delegate:NSObject,NSApplicationDelegate {
         InstallEventHandler(GetApplicationEventTarget(),{_,_,_ in
             DispatchQueue.main.async {controller.translate()}
             return noErr
-        },1,&event,nil)
+        },1,&event,nil,nil)
         registerShortcut()
     }
     func show(){NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil)}
