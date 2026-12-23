@@ -497,8 +497,10 @@ public class MainForm : Form {
         if (args.Contains("--speech-check")) {
             try {
                 foreach(int id in new[]{4,5}){
-                    var wav=SpeechService.Render("example",id,System.Threading.CancellationToken.None);
+                    using(var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(25))) {
+                    var wav=SpeechService.Render("example",id,timeout.Token);
                     using(var sound=new System.Media.SoundPlayer(new MemoryStream(wav)))sound.Load();
+                    }
                 }
             } catch { Environment.ExitCode=1; }
             return;

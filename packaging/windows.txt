@@ -1,4 +1,4 @@
-﻿拾译 Shiyi 0.2.0  |  Windows 10 / 11  |  .NET Framework 4.8
+﻿拾译 Shiyi 0.2.1  |  Windows 10 / 11  |  .NET Framework 4.8
 
 解压全部文件，双击「拾译.exe」。无需安装。
 打开设置，填写自己的大模型 API 密钥。如使用其他兼容服务，请先修改 HTTPS 接口地址，再填写密钥和所需模型名。

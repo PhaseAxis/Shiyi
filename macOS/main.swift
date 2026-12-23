@@ -86,6 +86,9 @@ func synthesize(_ term:String,_ voice:Int) throws -> Data {
     tool.standardInput = input
     tool.standardOutput = output
     try tool.run()
+    let timeout = DispatchWorkItem { if tool.isRunning {tool.terminate()} }
+    DispatchQueue.global().asyncAfter(deadline:.now()+20,execute:timeout)
+    defer {timeout.cancel()}
     input.fileHandleForWriting.write(Data("\(voice) \(term)\n".utf8))
     input.fileHandleForWriting.closeFile()
     let data = output.fileHandleForReading.readDataToEndOfFile()

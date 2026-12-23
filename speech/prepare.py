@@ -6,7 +6,8 @@ out.mkdir(exist_ok=True)
 def fetch(url,sha):
     p=Path(url.split("/")[-1])
     if not p.exists():
-        subprocess.run(["curl","--retry","3","-fsSL",url,"-o",str(p)],check=True)
+        print("Fetching", p, flush=True)
+        subprocess.run(["curl","--max-time","100","--retry","2","-fsSL",url,"-o",str(p)],check=True)
     if hashlib.sha256(p.read_bytes()).hexdigest().upper()!=sha:
         raise RuntimeError("Invalid checksum: "+str(p))
     return p
