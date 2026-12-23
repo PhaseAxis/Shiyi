@@ -1,8 +1,16 @@
 name: Offline packages
 on:
-  push:
-    paths: ['macOS/**', 'src/**', 'speech/**', '.github/workflows/packages.yml', 'packaging/**']
   workflow_dispatch:
+    inputs:
+      version:
+        description: Existing version tag
+        type: string
+        required: true
+        default: v0.2.1
+  push:
+    paths: ['.github/workflows/packages.yml']
+env:
+  VERSION: ${{ inputs.version || 'v0.2.1' }}
 permissions:
   contents: read
 jobs:
@@ -13,6 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.VERSION }}
       - shell: pwsh
         run: |
           ./build.ps1
@@ -35,13 +44,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.VERSION }}
       - run: bash -x macOS/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Mac
           path: Shiyi-macOS.zip
   release:
-    if: contains(github.event.head_commit.message, '[release]') && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) && github.ref == 'refs/heads/main'
     needs: [windows, mac]
     runs-on: ubuntu-latest
     permissions:
@@ -54,4 +64,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum Shiyi-Windows.zip Shiyi-macOS.zip > SHA256SUMS.txt
-          gh release create v0.2.1 Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "拾译 0.2.1 · 离线英语发音" --notes "内置 KittenTTS Nano 的 Bella 和 Jasper，无需另装模型。未收录词使用系统语音。仅翻译与词卡分析需要大模型服务。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$VERSION" --verify-tag Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "拾译 $VERSION · 离线英语发音" --notes "内置 KittenTTS Nano 的 Bella 和 Jasper，无需另装模型。未收录词使用系统语音。仅翻译与词卡分析需要大模型服务。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"
