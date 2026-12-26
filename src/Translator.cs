@@ -32,6 +32,7 @@ public class Hotkey {
 }
 public class Settings {
     public int SpeechProvider = 4;
+    public bool British, ExpandVoice;
     public void NormalizeVoice() {
         if (SpeechProvider == 3) SpeechProvider = 5;
         if (SpeechProvider != 0 && SpeechProvider != 5) SpeechProvider = 4;
@@ -498,6 +499,10 @@ public class MainForm : Form {
             try {
                 foreach(int id in new[]{4,5}){
                     using(var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(25))) {
+                    string label;
+                    var sample=SpeechService.Recording("laboratory",id==5,false,timeout.Token,out label);
+                    if(sample==null || label!=(id==5?"英音":"美音")) throw new Exception("Recording failed");
+                    using(var player=new System.Media.SoundPlayer(new MemoryStream(sample)))player.Load();
                     var wav=SpeechService.Render("example",id,timeout.Token);
                     using(var sound=new System.Media.SoundPlayer(new MemoryStream(wav)))sound.Load();
                     }

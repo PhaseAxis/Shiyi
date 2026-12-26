@@ -6,11 +6,11 @@ on:
         description: Existing version tag
         type: string
         required: true
-        default: v0.2.1
+        default: v0.3.0
   push:
     paths: ['.github/workflows/packages.yml']
 env:
-  VERSION: ${{ inputs.version || 'v0.2.1' }}
+  VERSION: ${{ inputs.version || 'v0.3.0' }}
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,10 @@ jobs:
           Copy-Item packaging/windows.txt 使用说明.txt
           Compress-Archive -LiteralPath '拾译.exe','LICENSE','使用说明.txt','voice' -DestinationPath Shiyi-Windows.zip
           Expand-Archive Shiyi-Windows.zip test
+          Push-Location test/voice
+          ./shiyi-voice.exe --verify-recordings
+          if ($LASTEXITCODE) {throw "Recording pack failed"}
+          Pop-Location
           foreach($arg in '--self-test','--speech-check'){
             $p = Start-Process 'test/拾译.exe' -ArgumentList $arg -PassThru -Wait
             if ($p.ExitCode) { throw "Failed $arg" }
@@ -65,4 +69,4 @@ jobs:
         run: |
           sha256sum Shiyi-Windows.zip Shiyi-macOS.zip > SHA256SUMS.txt
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$VERSION" --verify-tag Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "拾译 $VERSION · 离线英语发音" --notes "内置 KittenTTS Nano 的 Bella 和 Jasper，无需另装模型。未收录词使用系统语音。仅翻译与词卡分析需要大模型服务。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"
+          gh release create "$VERSION" --verify-tag Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "拾译 $VERSION · 英美真人发音" --notes "内置英美真人发音，缺词由 KittenTTS 和系统语音补充。联网扩充默认关闭，开启后按需从 Hugging Face 下载缓存。录音许可见 voice/RECORDINGS.txt 和 human.tsv。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"

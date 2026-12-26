@@ -14,11 +14,67 @@ using namespace std;
 static void put32(uint32_t n) { cout.write(reinterpret_cast<char*>(&n),4); }
 static void put16(uint16_t n) { cout.write(reinterpret_cast<char*>(&n),2); }
 
+#include <iterator>
+#define MINIMP3_ONLY_MP3
+#define MINIMP3_IMPLEMENTATION
+#include "minimp3.h"
+static int decodeRecording(istream& input, bool verify=false) {
+#ifdef _WIN32
+    _setmode(_fileno(stdin),_O_BINARY);
+#endif
+    vector<unsigned char> bytes((istreambuf_iterator<char>(input)),istreambuf_iterator<char>());
+    if(bytes.empty() || bytes.size()>262144)return 3;
+    mp3dec_t dec{};
+    mp3dec_init(&dec);
+    vector<int16_t> pcm;
+    int rate=0;
+    for(size_t i=0;i<bytes.size();){
+        int16_t buf[MINIMP3_MAX_SAMPLES_PER_FRAME];
+        mp3dec_frame_info_t info{};
+        int count=mp3dec_decode_frame(&dec,bytes.data()+i,(int)(bytes.size()-i),buf,&info);
+        if(info.frame_bytes<=0)break;
+        i+=info.frame_bytes;
+        if(!count)continue;
+        if(rate && rate!=info.hz)return 3;
+        rate=info.hz;
+        for(int j=0;j<count;j++)pcm.push_back(buf[j*info.channels]);
+        if(pcm.size()>size_t(rate)*8)return 3;
+    }
+    if(!rate || pcm.size()<size_t(rate)/8)return 3;
+    if(verify)return any_of(pcm.begin(),pcm.end(),[](int16_t x){return x>8 || x< -8;})?0:3;
+    uint32_t size=uint32_t(pcm.size()*2);
+    cout.write("RIFF",4);put32(36+size);cout.write("WAVEfmt ",8);
+    put32(16);put16(1);put16(1);put32(rate);put32(rate*2);put16(2);put16(16);
+    cout.write("data",4);put32(size);cout.write((char*)pcm.data(),size);
+    return 0;
+}
+
 // Input is a voice index and a short ASCII phrase over stdin. Write only PCM WAV to stdout.
-int main() try {
+int main(int argc,char** argv) try {
 #ifdef _WIN32
     _setmode(_fileno(stdout),_O_BINARY);
 #endif
+    if(argc==2 && string(argv[1])=="--decode")return decodeRecording(cin);
+    if(argc==2 && string(argv[1])=="--verify-recordings"){
+        ifstream catalog("human.tsv"), pack("human.bin",ios::binary);
+        string row;
+        size_t count=0,offset=0;
+        while(getline(catalog,row)){
+            istringstream fields(row);
+            string key;
+            size_t pos,len;
+            if(!(fields>>key>>pos>>len))return 4;
+            if(!len)continue;
+            if(pos!=offset || len>262144)return 4;
+            string bytes(len,'\0');
+            if(!pack.read(&bytes[0],len))return 4;
+            istringstream input(bytes);
+            if(decodeRecording(input,true)!=0){cerr<<key<<endl;return 5;}
+            count++;offset+=len;
+        }
+        cout<<"Verified recordings: "<<count<<endl;
+        return count>1000 && pack.peek()==EOF ? 0:6;
+    }
     int voice;
     string line;
     if (!(cin>>voice) || voice<0 || voice>1 || !getline(cin>>ws,line) || line.size()>80) return 2;

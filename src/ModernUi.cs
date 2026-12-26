@@ -24,7 +24,7 @@ public class ModernUi {
     public bool Syncing;
     public int SpeechProvider;
     static readonly int[] VoiceIds = { 4, 5, 0 };
-    static readonly string[] Providers = { "Bella · 美式离线", "Jasper · 美式离线", "Windows 本机离线" };
+    static readonly string[] Providers = { "真人 / Bella", "真人 / Jasper", "Windows 本机离线" };
 
     public Action<string> Speak;
     public Action StopSpeech;
@@ -61,7 +61,17 @@ public class ModernUi {
         panel.Children.Add(Block("选中翻译", 11, "#6B6259")); panel.Children.Add(translate);
         panel.Children.Add(Block("打开收藏", 11, "#6B6259")); panel.Children.Add(library);
         var provider = new ComboBox { ItemsSource = Providers, SelectedIndex = Array.IndexOf(VoiceIds, initial.SpeechProvider), Padding = new Thickness(8,4,8,4), Margin = new Thickness(0,8,0,0) };
+        panel.Children.Add(Block("真人录音优先 · 合成备用音色",12,"#6B6259"));
         panel.Children.Add(provider);
+        var british=new CheckBox {Content="优先英音（默认优先美音）",IsChecked=initial.British,Margin=new Thickness(0,6,0,6)};
+        var expand=new CheckBox {Content="联网扩充真人发音 · 向 Hugging Face 请求录音编号",IsChecked=initial.ExpandVoice};
+        panel.Children.Add(british); panel.Children.Add(expand);
+        var credits=new Button {Content="录音来源与许可",Padding=new Thickness(10,5,10,5),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,8,0,0)};
+        credits.Click += delegate {
+            var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"voice","RECORDINGS.txt");
+            if(File.Exists(file))System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe","\""+file+"\"") {UseShellExecute=false});
+        };
+        panel.Children.Add(credits);
 
         var listen = new Button { Content = "试听", Padding = new Thickness(13,6,13,6), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,8,0,0) };
         panel.Children.Add(listen);
@@ -77,14 +87,14 @@ public class ModernUi {
         window.Closed += delegate { preview.Dispose(); };
         preview.Status += delegate(string msg) { notice.Text = msg; };
         listen.Click += async delegate {
-            await preview.SpeakAsync("example", new Settings { SpeechProvider = VoiceIds[provider.SelectedIndex] });
+            await preview.SpeakAsync("laboratory", new Settings { British=british.IsChecked==true, ExpandVoice=expand.IsChecked==true, SpeechProvider = VoiceIds[provider.SelectedIndex] });
             notice.BringIntoView();
         };
         cancel.Click += delegate { window.Close(); };
         apply.Click += delegate {
 
             try { Settings.ChatUrl(endpoint.Text); } catch (ArgumentException ex) { notice.Text = ex.Message; return; }
-            var next = new Settings { SpeechProvider = VoiceIds[provider.SelectedIndex], Endpoint = endpoint.Text.Trim(), AutoPronounce = pronounce.IsChecked == true, Key = key.Password.Trim(), Model = model.Text.Trim(), BackupFolder = initial.BackupFolder, TranslateHotkey = (Hotkey)translate.Tag, LibraryHotkey = (Hotkey)library.Tag };
+            var next = new Settings { British=british.IsChecked==true, ExpandVoice=expand.IsChecked==true, SpeechProvider = VoiceIds[provider.SelectedIndex], Endpoint = endpoint.Text.Trim(), AutoPronounce = pronounce.IsChecked == true, Key = key.Password.Trim(), Model = model.Text.Trim(), BackupFolder = initial.BackupFolder, TranslateHotkey = (Hotkey)translate.Tag, LibraryHotkey = (Hotkey)library.Tag };
             string error = save(next); if (error == null) window.Close(); else notice.Text = error;
         };
         window.ShowDialog();

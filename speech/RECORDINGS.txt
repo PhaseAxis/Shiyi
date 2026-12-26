@@ -1,0 +1,30 @@
+﻿拾译 · 真人发音来源与许可 / Human pronunciation credits
+
+文件索引
+与本说明同目录的 human.tsv 是逐条署名表，可用文本编辑器打开，搜索如 laboratory-UK 或 cell-US。前四列为词与口音、在 human.bin 中的起始字节、长度、音频编号。长度 0 表示仅有索引，非内置录音。之后依次为原文件标题、作者、指定署名、来源说明、许可名称、许可链接、Wikimedia Commons 文件页及原始文件 SHA-1（不是转码文件摘要）。空白项表示原始元数据未提供。UK 含英格兰南部及 RP，US 含美国地区口音。标签依据词典标注，非发音标准认证。
+
+每条录音的权利由各自的权利人保留，遵循表中所列的独立许可或公有领域声明。拾译的 MIT 许可不覆盖这些录音。内置录音经过格式转换（24 kHz 单声道 MP3，32 kbps），每条的转码版本沿用原许可。再分发时请保留本说明和署名表，标出修改，遵守署名和相同方式共享等条件。本软件与录音者、Wikimedia、Lingua Libre 无隶属关系，亦未获其背书。
+
+Individual recordings remain under their original terms, not the software MIT license.
+See human.tsv for file titles, authors, requested attributions, credits, license names,
+license URLs and source links. Bundled files were converted to 24 kHz mono MP3 at
+32 kbps. Each adaptation is distributed under the same license as its original.
+No endorsement is implied. Preserve these notices when distributing the audio.
+No warranties are provided.
+
+来源 / Sources
+Wikimedia Commons, Lingua Libre, Shtooka and individual contributors listed in human.tsv.
+Wiktionary contributors via Kaikki and Reza2kn, wiktionary-ipa-audio-en (audio IDs, dialect and word associations):
+https://huggingface.co/datasets/Reza2kn/wiktionary-ipa-audio-en/tree/6fddef704d13100a74e908872e339ea22a8aaaa6
+https://en.wiktionary.org/wiki/Wiktionary:Copyrights
+https://kaikki.org/dictionary/English/
+The derived index is shared under CC BY-SA 4.0 where applicable, with normalized
+word forms, filtered entries, regional groupings and additional Commons metadata.
+https://creativecommons.org/licenses/by-sa/4.0/
+Structured file data from Wikimedia Commons: https://creativecommons.org/publicdomain/zero/1.0/
+File-specific license terms and credits in human.tsv take precedence for audio.
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+CC BY 3.0 US https://creativecommons.org/licenses/by/3.0/us/
+Public domain entries link to their declarations on the original Commons file pages.
+MP3 decoder on Windows: minimp3 https://github.com/lieff/minimp3 (CC0).

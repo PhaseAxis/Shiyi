@@ -24,3 +24,7 @@
 !/speech/Apache-2.0.txt
 !/speech/windows.ps1
 !/.gitattributes
+!/speech/minimp3.h
+!/speech/human.tsv
+!/speech/human.bin
+!/speech/RECORDINGS.txt

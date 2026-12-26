@@ -17,8 +17,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Shiyi</string>
 <key>CFBundleDisplayName</key><string>拾译</string>
 <key>CFBundleIconFile</key><string>Shiyi</string>
-<key>CFBundleVersion</key><string>2</string>
-<key>CFBundleShortVersionString</key><string>0.2.1</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
@@ -48,4 +48,5 @@ codesign --verify --strict "$app"
 ditto -c -k --keepParent "$app" Shiyi-macOS.zip
 ditto -x -k Shiyi-macOS.zip test
 codesign --verify --strict "test/$app"
+(cd "test/$app/Contents/Resources/voice" && ../../MacOS/shiyi-voice --verify-recordings)
 "test/$app/Contents/MacOS/Shiyi" --self-test

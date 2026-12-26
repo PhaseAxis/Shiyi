@@ -57,3 +57,6 @@ for platform,sha in {
     else:subprocess.run(["tar","-xzf",archive],check=True)
     for name in ["LICENSE","ThirdPartyNotices.txt"]:
         shutil.copyfile(Path(folder)/name,out/("ORT-"+name))
+
+for asset in ['human.tsv','human.bin','RECORDINGS.txt']:
+    shutil.copyfile(here/asset,out/asset)

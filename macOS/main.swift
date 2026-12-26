@@ -78,6 +78,60 @@ func endpoint(_ raw:String) -> URL? {
     guard let u = URL(string:s),u.scheme == "https",u.host != nil,u.user == nil,u.password == nil,u.query == nil,u.fragment == nil else{return nil}
     return s.hasSuffix("/chat/completions") ? u : u.appendingPathComponent("chat/completions")
 }
+enum Recordings {
+    struct Clip {
+        let offset:Int
+        let length:Int
+        let id:String
+    }
+    static let folder = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/voice")
+    static let catalog:[String:Clip] = {
+        var items = [String:Clip]()
+        guard let data = try? String(contentsOf:folder.appendingPathComponent("human.tsv"),encoding:.utf8) else{return items}
+        for line in data.split(separator:"\n"){
+            let f = line.split(separator:"\t",maxSplits:4)
+            if f.count >= 4, let offset = Int(f[1]), let size = Int(f[2]) {
+                items[String(f[0])] = Clip(offset:offset,length:size,id:String(f[3]))
+            }
+        }
+        return items
+    }()
+    static func find(_ word:String, british:Bool, online:Bool) async -> (Data,String)? {
+        var network = online
+        for accent in (british ? ["UK","US"] : ["US","UK"]) {
+            guard let clip = catalog[word.lowercased()+"-"+accent],
+                  clip.id.range(of:"^[a-f0-9]{32}$",options:.regularExpression) != nil else{continue}
+            let cache = base.appendingPathComponent("Pronunciations").appendingPathComponent(clip.id+".mp3")
+            do {
+                var data:Data
+                var save = false
+                if clip.length>0 && clip.length<=262144 {
+                    let file = try FileHandle(forReadingFrom:folder.appendingPathComponent("human.bin"))
+                    defer{try? file.close()}
+                    try file.seek(toOffset:UInt64(clip.offset))
+                    data = try file.read(upToCount:clip.length) ?? Data()
+                } else if let local = try? Data(contentsOf:cache){data=local}
+                else if network {
+                    let path = "https://huggingface.co/datasets/Reza2kn/wiktionary-ipa-audio-en/resolve/6fddef704d13100a74e908872e339ea22a8aaaa6/audio/\(clip.id.prefix(2))/\(clip.id).mp3"
+                    guard let url = URL(string:path) else{continue}
+                    let (download,response) = try await URLSession.shared.data(for:URLRequest(url:url,timeoutInterval:4))
+                    guard (response as? HTTPURLResponse)?.statusCode==200,download.count<=262144 else{network=false;continue}
+                    data=download
+                    save=true
+                } else {continue}
+                let player = try AVAudioPlayer(data:data)
+                guard player.duration>0.12 && player.duration<8 else{continue}
+                if save {
+                    try? FileManager.default.createDirectory(at:cache.deletingLastPathComponent(),withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+                    try? data.write(to:cache,options:.atomic)
+                }
+                return (data,accent)
+            }catch{network=false}
+        }
+        return nil
+    }
+}
+
 func synthesize(_ term:String,_ voice:Int) throws -> Data {
     let tool = Process(), input = Pipe(), output = Pipe()
     let root = Bundle.main.bundleURL.appendingPathComponent("Contents")
@@ -138,10 +192,16 @@ final class Model:ObservableObject {
         let word = term.replacingOccurrences(of:"’",with:"'")
         if word.range(of:"^[A-Za-z][A-Za-z' -]{0,79}$",options:.regularExpression) != nil {
             do {
+                let recording = await Recordings.find(word,british:prefs.bool(forKey:"british"),online:prefs.bool(forKey:"expandVoice"))
+                guard ticket == speechTicket, prefs.integer(forKey:"voice") == voice else{return}
+                if let (bytes,accent) = recording, let player = try? AVAudioPlayer(data:bytes) {
+                    audio = player
+                    if player.play(){notice = accent=="UK" ? "真人录音 · 英音":"真人录音 · 美音";return}
+                }
                 let data = try await Task.detached {try synthesize(word,voice)}.value
                 guard ticket == speechTicket, prefs.integer(forKey:"voice") == voice else{return}
                 audio = try AVAudioPlayer(data:data)
-                if audio?.play() == true {return}
+                if audio?.play() == true {notice = voice==0 ? "合成发音 · Bella":"合成发音 · Jasper";return}
             }catch{}
         }
         guard ticket == speechTicket, prefs.integer(forKey:"voice") == voice else{return}
@@ -183,6 +243,8 @@ final class Model:ObservableObject {
 
 struct Panel:View {
     @ObservedObject var m:Model
+    @AppStorage("british") var british = false
+    @AppStorage("expandVoice") var expand = false
     @AppStorage("voice") var voice = 0
     @AppStorage("auto") var autoPlay = true
     @AppStorage("shortcut") var shortcut = 0
@@ -192,20 +254,28 @@ struct Panel:View {
                 Text("查词").tag(0);Text("收藏").tag(1);Text("设置").tag(2)
             }.pickerStyle(.segmented).labelsHidden()
             if m.screen == 2 {
+                ScrollView { VStack(alignment:.leading,spacing:12) {
                 Text("大模型服务").font(.headline)
                 TextField("HTTPS 接口地址",text:Binding(get:{m.url},set:{if m.url != $0 {m.key = "";m.url = $0}}))
                 SecureField("API Key · 保存到钥匙串",text:$m.key)
                 TextField("模型名（可留空）",text:$m.model)
-                Picker("发音",selection:$voice){Text("Bella · 美式离线").tag(0);Text("Jasper · 美式离线").tag(1);Text("关闭").tag(2)}
-                Button("试听"){Task{await m.speak("example")}}.disabled(voice == 2)
+                Picker("真人优先 · 备用音色",selection:$voice){Text("Bella · 美式离线").tag(0);Text("Jasper · 美式离线").tag(1);Text("关闭").tag(2)}
+                HStack{
+                    Toggle("优先英音（默认美音）",isOn:$british)
+                    Spacer()
+                    Button("录音许可"){NSWorkspace.shared.open(Recordings.folder.appendingPathComponent("RECORDINGS.txt"))}
+                    Button("试听"){Task{await m.speak("laboratory")}}.disabled(voice == 2)
+                }
+                Toggle("联网扩充真人发音 · 向 Hugging Face 请求录音编号",isOn:$expand)
                 Toggle("查词后自动发音",isOn:$autoPlay)
                 Picker("全局查词",selection:$shortcut){Text("⌥⌘T").tag(0);Text("⌥⌘D").tag(1);Text("⌥⌘J").tag(2)}.onChange(of:shortcut){ _ in registerShortcut() }
-                Text("快捷键需要辅助功能权限。查词将选区和可读取的附近文字发送到所选服务。发音在本机完成。收藏以明文保存在本机。").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("快捷键需要辅助功能权限。查词将选区和可读取的附近文字发送到所选服务。默认离线发音。收藏以明文保存在本机。").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 HStack{
                     Button("打开辅助功能设置"){NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)}
                     Spacer()
                     Button("保存设置"){m.save()}.buttonStyle(.borderedProminent)
                 }
+                }}
             } else if m.screen == 1 {
                 HStack {
                     Text("本机收藏 · "+String(m.cards.count)).font(.headline)
@@ -266,7 +336,7 @@ final class Delegate:NSObject,NSApplicationDelegate {
         let edit = NSMenu(title:"编辑")
         for (title,action,key) in [("剪切","cut:","x"),("复制","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {edit.addItem(withTitle:title,action:Selector(action),keyEquivalent:key)}
         let item = NSMenuItem();item.submenu = edit;menu.addItem(item);NSApp.mainMenu = menu
-        window = NSWindow(contentRect:NSRect(x:0,y:0,width:480,height:590),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
+        window = NSWindow(contentRect:NSRect(x:0,y:0,width:500,height:660),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
         window.title = "拾译";window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView:Panel(m:m))
         window.center();window.setFrameAutosaveName("Shiyi");show()
@@ -293,6 +363,12 @@ if CommandLine.arguments.contains("--self-test"){
     let card = try parse(fixture,"studies")
     precondition(card.term=="study" && card.meaning=="学习")
     precondition(Bundle.main.url(forResource:"LearningPrompt",withExtension:"txt") != nil)
+    for uk in [false,true] {
+        guard let clip = Recordings.catalog[uk ? "laboratory-UK":"laboratory-US"], clip.length>1000 else {fatalError("Missing recordings")}
+        let packed = try Data(contentsOf:Recordings.folder.appendingPathComponent("human.bin"),options:.mappedIfSafe)
+        let sample = try AVAudioPlayer(data:packed.subdata(in:clip.offset..<(clip.offset+clip.length)))
+        precondition(sample.duration>0.1)
+    }
     for speaker in [0,1] {
         let sample = try AVAudioPlayer(data:synthesize("example",speaker))
         precondition(sample.duration>0.15 && sample.duration<6)
