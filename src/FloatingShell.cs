@@ -20,6 +20,11 @@ public static class Brand {
         var canvas = new Canvas { Width = 40, Height = 40 };
         canvas.Children.Add(new Rectangle { Width = 40, Height = 40, RadiusX = 12, RadiusY = 12, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#141210")) });
         canvas.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M10,18 L10,11 L18,11 M30,22 L30,29 L22,29 M17,17 L28,17 M12,23 L23,23"), Stroke = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#F7F5F1"), StrokeThickness = 2.7, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round });
+        // Same fixed brand accent as ShengJian (#FF3B30).
+        var dot = new Ellipse { Width = 20.0 / 3, Height = 20.0 / 3, Fill = new SolidColorBrush(Color.FromRgb(255, 59, 48)) };
+        Canvas.SetLeft(dot, 245.0 / 9);
+        Canvas.SetTop(dot, 55.0 / 9);
+        canvas.Children.Add(dot);
         return new Viewbox { Width = size, Height = size, Child = canvas };
     }
     public static void BuildIcon(string folder) {

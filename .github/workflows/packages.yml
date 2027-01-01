@@ -6,11 +6,11 @@ on:
         description: Existing version tag
         type: string
         required: true
-        default: v0.3.0
+        default: v0.3.1
   push:
     paths: ['.github/workflows/packages.yml']
 env:
-  VERSION: ${{ inputs.version || 'v0.3.0' }}
+  VERSION: ${{ inputs.version || 'v0.3.1' }}
 permissions:
   contents: read
 jobs:
@@ -69,4 +69,4 @@ jobs:
         run: |
           sha256sum Shiyi-Windows.zip Shiyi-macOS.zip > SHA256SUMS.txt
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$VERSION" --verify-tag Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "拾译 $VERSION · 英美真人发音" --notes "内置英美真人发音，缺词由 KittenTTS 和系统语音补充。联网扩充默认关闭，开启后按需从 Hugging Face 下载缓存。录音许可见 voice/RECORDINGS.txt 和 human.tsv。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"
+          gh release create "$VERSION" --verify-tag Shiyi-Windows.zip Shiyi-macOS.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "拾译 $VERSION · 红点图标" --notes "本次仅更新图标，在原有黑白图形右上角加入红点。翻译和发音功能保持不变。内置英美真人发音，缺词由 KittenTTS 和系统语音补充。联网扩充默认关闭，开启后按需从 Hugging Face 下载缓存。录音许可见 voice/RECORDINGS.txt 和 human.tsv。Windows x64 请完整解压，保留 voice 文件夹。macOS 13+ 通用预览版，拖入应用程序。Windows 未签名，Mac 仅本地签名，未经公证。请核对 SHA256SUMS.txt。"
