@@ -1,17 +1,19 @@
+<img src="assets/icon.png" width="88" alt="">
+
 # 拾译 · Shiyi
 
-[PhaseAxis 官网](https://phaseaxis.org/) · [开源项目](https://phaseaxis.org/index-zh.html#projects) · [科普视频](https://phaseaxis.org/index-zh.html#films)
+[PhaseAxis 官网](https://phaseaxis.org/) · [开源项目](https://phaseaxis.org/projects-zh.html#shiyi) · [科普视频](https://phaseaxis.org/index-zh.html#films)
 
 ## 直接下载
 
 | 平台 | 免编译下载 | 首次使用 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [下载 Windows ZIP](https://github.com/PhaseAxis/Shiyi/releases/download/v0.3.0/Shiyi-Windows.zip?download=1) | 完整解压，保留 voice 文件夹，运行「拾译.exe」。需要 .NET Framework 4.8。 |
-| macOS 13 及以上 | [下载 macOS 预览版 ZIP](https://github.com/PhaseAxis/Shiyi/releases/download/v0.3.0/Shiyi-macOS.zip?download=1) | 兼容 Apple 芯片与 Intel。解压后将 Shiyi.app 拖进「应用程序」。 |
+| Windows 10 / 11 x64 | [下载 Windows ZIP](https://github.com/PhaseAxis/Shiyi/releases/download/v0.3.1/Shiyi-Windows.zip?download=1) | 完整解压，保留 voice 文件夹，运行「拾译.exe」。需要 .NET Framework 4.8。 |
+| macOS 13 及以上 | [下载 macOS 预览版 ZIP](https://github.com/PhaseAxis/Shiyi/releases/download/v0.3.1/Shiyi-macOS.zip?download=1) | 兼容 Apple 芯片与 Intel。解压后将 Shiyi.app 拖进「应用程序」。 |
 
 仅从 [GitHub Releases](https://github.com/PhaseAxis/Shiyi/releases) 获取软件并核对文件摘要。Windows 版未签名，Mac 版仅作本地签名，未经 Apple 公证。系统可能阻止首次打开。两版都需要自备大模型 API 密钥，服务商可能计费。
 
-[下载文件 SHA-256 校验值](https://github.com/PhaseAxis/Shiyi/releases/download/v0.3.0/SHA256SUMS.txt)
+[下载文件 SHA-256 校验值](https://github.com/PhaseAxis/Shiyi/releases/download/v0.3.1/SHA256SUMS.txt)
 
 ## 真人发音优先
 
